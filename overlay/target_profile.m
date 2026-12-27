@@ -527,10 +527,17 @@ static const KRWTargetProfile kProfiles[] = {
         // and OffsetFinder2 (capstone).  The 24A446 AppleH11ANEInterface kext
         // differs from 24B119/24B156, so the ANE geometry is the 24A446 set
         // (readSink 237/238, writeSink 93/94, postLink 0x2710), as on the
-        // runtime-validated iPhone19,2 / 24A446 row.  Carriers and capability
-        // mask follow the runtime-validated iPhone15,2 / 24B119 subtype-6
-        // route (read_template/zero_template retargeted to 6, TransientZeroWrite,
-        // direct load); NoTargetZero stays off.  On-device validation pending.
+        // runtime-validated iPhone19,2 / 24A446 row.  Read/write carriers and
+        // capability mask follow the runtime-validated iPhone15,2 / 24B119
+        // subtype-6 route (generic subtype-7 carriers retargeted to 6,
+        // TransientZeroWrite, direct load); NoTargetZero stays off.
+        // Zero carrier: on postLink-0x2710 builds the single-map zero_template
+        // load COMPLETES (loaded=1) instead of reaching the pinned post-store
+        // reject, so the H18 two-map redirect carrier is required, as on the
+        // validated iPhone19,2 / 24A446 row.  Its container subtype was
+        // genericized 11 -> 7 so the engine retargets it to 6 at load time
+        // (same mechanism as read_template); the graph is otherwise unchanged.
+        // On-device validation pending.
         .identifier = "iphone15,2-24A446",
         .machine = "iPhone15,2",
         .build = "24A446",
@@ -597,11 +604,11 @@ static const KRWTargetProfile kProfiles[] = {
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =
             "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_template",
-        .zeroTemplateSize = 65536,
+        .zeroTemplate = "zero_h18_template",
+        .zeroTemplateSize = 81920,
         .zeroTemplateSHA256 =
-            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
-        .zeroMapCount = 1,
+            "7c9ee47b56f37cffcf947ef724e1004f4c34dd649633f8d5bd2bf37559bef976",
+        .zeroMapCount = 2,
     },
     {
         // A20 Pro (iPhone19,2) on 27.0.1.  Every kernel address below comes
@@ -666,7 +673,7 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroTemplate = "zero_h18_template",
         .zeroTemplateSize = 81920,
         .zeroTemplateSHA256 =
-            "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
+            "7c9ee47b56f37cffcf947ef724e1004f4c34dd649633f8d5bd2bf37559bef976",
         .zeroMapCount = 2,
     },
     {
@@ -732,7 +739,7 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroTemplate = "zero_h18_template",
         .zeroTemplateSize = 81920,
         .zeroTemplateSHA256 =
-            "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
+            "7c9ee47b56f37cffcf947ef724e1004f4c34dd649633f8d5bd2bf37559bef976",
         .zeroMapCount = 2,
     },
     {
