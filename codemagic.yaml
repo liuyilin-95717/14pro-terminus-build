@@ -1,9 +1,10 @@
 # Terminus iPhone15,2 / 27.0.1 (24A446) 构建配置
 # 用法：
 # 1. 把本文件替换仓库根目录的 codemagic.yaml
-# 2. 把 overlay/ 整个文件夹（3 个文件）上传到仓库根目录，保持 overlay/ 目录名
+# 2. 把 overlay/ 整个文件夹（4 个文件）上传到仓库根目录，保持 overlay/ 目录名
 #    即仓库根目录要有：codemagic.yaml 和 overlay/target_profile.m、
-#    overlay/audit_static.py、overlay/iphone15,2-24a446.json
+#    overlay/audit_static.py、overlay/iphone15,2-24a446.json、
+#    overlay/zero_h18_template.hwx（二进制载体，容器 subtype 已泛化为 7）
 # 3. Codemagic -> Start new build -> 选 terminus-24a446 workflow
 # 4. 构建页面 Artifacts 下载 Terminus-24A446-unsigned.ipa -> Sideloadly 签名安装
 #
@@ -28,9 +29,12 @@ workflows:
       - name: Overlay iphone15,2-24A446 profile
         script: |
           test -f overlay/target_profile.m || { echo "missing overlay/target_profile.m"; exit 1; }
+          test -f overlay/zero_h18_template.hwx || { echo "missing overlay/zero_h18_template.hwx"; exit 1; }
           cp overlay/target_profile.m Terminus/sources/krw/target_profile.m
           cp overlay/audit_static.py Terminus/tests/audit_static.py
           cp "overlay/iphone15,2-24a446.json" "Terminus/device_profiles/iphone15,2-24a446.json"
+          cp overlay/zero_h18_template.hwx Terminus/resources/zero_h18_template.hwx
+          python3 -c "import struct; b=open('Terminus/resources/zero_h18_template.hwx','rb').read(); assert len(b)==81920 and struct.unpack_from('<I',b,8)[0]==7, 'bad zero_h18 carrier'"
           grep -q "iphone15,2-24A446" Terminus/sources/krw/target_profile.m
       - name: Static audit self-check
         script: |
