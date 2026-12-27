@@ -1,0 +1,62 @@
+# Terminus iPhone15,2 / 27.0.1 (24A446) 构建配置
+# 用法：
+# 1. 把本文件替换仓库根目录的 codemagic.yaml
+# 2. 把 overlay/ 整个文件夹（3 个文件）上传到仓库根目录，保持 overlay/ 目录名
+#    即仓库根目录要有：codemagic.yaml 和 overlay/target_profile.m、
+#    overlay/audit_static.py、overlay/iphone15,2-24a446.json
+# 3. Codemagic -> Start new build -> 选 terminus-24a446 workflow
+# 4. 构建页面 Artifacts 下载 Terminus-24A446-unsigned.ipa -> Sideloadly 签名安装
+#
+# 原理：克隆 PR #37 分支源码，叠加新增的 iphone15,2-24A446 配置行，
+#       先跑官方静态审计自检，再以 arm64e 编译未签名 IPA。
+
+workflows:
+  terminus-24a446:
+    name: Terminus iPhone15,2 24A446 unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show Xcode version
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Clone PR #37 branch
+        script: |
+          git clone --depth 1 -b "add-iphone15,2-24b156" https://github.com/WizSoloMaster/Terminus.git
+      - name: Overlay iphone15,2-24A446 profile
+        script: |
+          test -f overlay/target_profile.m || { echo "missing overlay/target_profile.m"; exit 1; }
+          cp overlay/target_profile.m Terminus/sources/krw/target_profile.m
+          cp overlay/audit_static.py Terminus/tests/audit_static.py
+          cp "overlay/iphone15,2-24a446.json" "Terminus/device_profiles/iphone15,2-24a446.json"
+          grep -q "iphone15,2-24A446" Terminus/sources/krw/target_profile.m
+      - name: Static audit self-check
+        script: |
+          cd Terminus
+          python3 tests/audit_static.py
+      - name: Build unsigned Terminus.app (arm64e)
+        script: |
+          cd Terminus
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -target Terminus \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          cd Terminus
+          mkdir -p Payload
+          cp -R build/Terminus.app Payload/
+          zip -qry ../Terminus-24A446-unsigned.ipa Payload
+    artifacts:
+      - Terminus-24A446-unsigned.ipa
