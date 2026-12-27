@@ -1,0 +1,48 @@
+# Codemagic 构建配置（GitHub Actions 之外的免费 macOS 编译通道）
+# 用法：
+# 1. 打开 codemagic.io 用 GitHub 账号注册/登录（免费档每月 500 分钟 macOS M2 构建）
+# 2. Add application -> 连接你的 GitHub 仓库 14pro-terminus-build
+# 3. 把本文件放到该仓库根目录，文件名 codemagic.yaml，提交
+# 4. Codemagic 会自动识别 yaml，点 Start new build 即可
+# 5. 构建完成后在 build 页面 Artifacts 下载 Terminus-unsigned.ipa
+# 注意：本配置自行拉取 PR #37 分支源码，与仓库里原有内容无关。
+
+workflows:
+  terminus-unsigned-ipa:
+    name: Terminus unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show Xcode version
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Clone PR #37 branch (iPhone15,2 profiles)
+        script: |
+          git clone --depth 1 -b "add-iphone15,2-24b156" https://github.com/WizSoloMaster/Terminus.git
+      - name: Build unsigned Terminus.app (arm64e)
+        script: |
+          cd Terminus
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -target Terminus \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          cd Terminus
+          mkdir -p Payload
+          cp -R build/Terminus.app Payload/
+          zip -qry ../Terminus-unsigned.ipa Payload
+    artifacts:
+      - Terminus-unsigned.ipa
